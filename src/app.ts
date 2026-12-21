@@ -1,0 +1,49 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import { getDatabaseHealth } from './config/db.js';
+import { env } from './config/env.js';
+import {
+  requireOwnerAuth,
+  type AuthenticatedRequest,
+} from './middleware/requireOwnerAuth.js';
+import { authRouter } from './routes/authRoutes.js';
+import { customerRouter } from './routes/customerRoutes.js';
+import { quotationRouter } from './routes/quotationRoutes.js';
+
+export const app = express();
+
+app.use(
+  cors({
+    origin: env.clientUrl,
+    credentials: true,
+  }),
+);
+app.use(express.json());
+app.use(cookieParser());
+
+app.get('/api/health', async (_req, res) => {
+  const dbHealth = await getDatabaseHealth();
+  const isHealthy = dbHealth.status === 'connected' && dbHealth.pingOk;
+
+  res.status(isHealthy || !dbHealth.configured ? 200 : 503).json({
+    status: isHealthy ? 'ok' : 'degraded',
+    service: 'ac-care-backend',
+    environment: env.nodeEnv,
+    database: dbHealth,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.use('/api/auth', authRouter);
+app.use('/api/customers', customerRouter);
+app.use('/api/quotations', quotationRouter);
+
+// Protected business API routes require an authenticated owner session.
+const protectedRouter = express.Router();
+protectedRouter.use(requireOwnerAuth);
+protectedRouter.get('/ping', (req: AuthenticatedRequest, res) => {
+  res.json({ ok: true, owner: req.owner });
+});
+
+app.use('/api/business', protectedRouter);
