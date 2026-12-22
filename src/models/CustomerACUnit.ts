@@ -1,6 +1,14 @@
 import { Schema, model, type Document, type Types } from 'mongoose';
+import { minorUnitMoneyField } from './common.js';
 
-export type ACType = 'split' | 'window' | 'cassette' | 'ductable' | 'vrf' | 'other';
+export type ACType =
+  | 'split'
+  | 'inverter'
+  | 'window'
+  | 'cassette'
+  | 'ductable'
+  | 'vrf'
+  | 'other';
 
 export interface ICustomerACUnit extends Document {
   customer: Types.ObjectId;
@@ -8,9 +16,12 @@ export interface ICustomerACUnit extends Document {
   modelName: string;
   acType: ACType;
   btuCapacity: number;
+  priceCapacity: number; // Minor units (cents/paisa of Rs.)
   serialNumber?: string;
   installationLocation?: string;
   notes?: string;
+  isArchived: boolean;
+  archivedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,7 +45,7 @@ const CustomerACUnitSchema = new Schema<ICustomerACUnit>(
     },
     acType: {
       type: String,
-      enum: ['split', 'window', 'cassette', 'ductable', 'vrf', 'other'],
+      enum: ['split', 'inverter', 'window', 'cassette', 'ductable', 'vrf', 'other'],
       required: [true, 'AC type is required'],
       default: 'split',
     },
@@ -47,6 +58,7 @@ const CustomerACUnitSchema = new Schema<ICustomerACUnit>(
         message: 'BTU capacity must be a whole number',
       },
     },
+    priceCapacity: minorUnitMoneyField({ required: false, defaultValue: 0 }),
     serialNumber: {
       type: String,
       trim: true,
@@ -59,6 +71,14 @@ const CustomerACUnitSchema = new Schema<ICustomerACUnit>(
       type: String,
       trim: true,
     },
+    isArchived: {
+      type: Boolean,
+      default: false,
+      required: true,
+    },
+    archivedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -66,8 +86,9 @@ const CustomerACUnitSchema = new Schema<ICustomerACUnit>(
   },
 );
 
-CustomerACUnitSchema.index({ customer: 1 });
+CustomerACUnitSchema.index({ customer: 1, isArchived: 1 });
 CustomerACUnitSchema.index({ serialNumber: 1 }, { sparse: true });
+CustomerACUnitSchema.index({ brand: 1, modelName: 1 });
 
 export const CustomerACUnit = model<ICustomerACUnit>(
   'CustomerACUnit',
