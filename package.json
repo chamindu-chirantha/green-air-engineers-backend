@@ -12,6 +12,7 @@
     "test:auth": "tsx src/scripts/testAuth.ts",
     "test:customers": "tsx src/scripts/testCustomers.ts",
     "test:ac-units": "tsx src/scripts/testAcUnits.ts",
+    "test:services": "tsx src/scripts/testServices.ts",
     "test:quotations": "tsx src/scripts/testQuotations.ts"
   },
   "dependencies": {

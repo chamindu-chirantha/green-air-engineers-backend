@@ -11,6 +11,7 @@ import { acUnitRouter } from './routes/acUnitRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { customerRouter } from './routes/customerRoutes.js';
 import { quotationRouter } from './routes/quotationRoutes.js';
+import { serviceRouter } from './routes/serviceRoutes.js';
 
 export const app = express();
 
@@ -40,6 +41,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/customers', customerRouter);
 app.use('/api/ac-units', acUnitRouter);
 app.use('/api/quotations', quotationRouter);
+app.use('/api/services', serviceRouter);
 
 // Protected business API routes require an authenticated owner session.
 const protectedRouter = express.Router();

@@ -2,11 +2,14 @@ import { Schema, model, type Document, type Types } from 'mongoose';
 import { minorUnitMoneyField } from './common.js';
 
 export type ServiceType =
-  | 'routine_service'
+  | 'general_service'
+  | 'deep_cleaning'
+  | 'gas_refill'
   | 'repair'
   | 'installation'
+  | 'other'
+  | 'routine_service'
   | 'uninstallation'
-  | 'gas_refill'
   | 'inspection';
 
 export type ServiceStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
@@ -48,11 +51,14 @@ const ServiceRecordSchema = new Schema<IServiceRecord>(
     serviceType: {
       type: String,
       enum: [
-        'routine_service',
+        'general_service',
+        'deep_cleaning',
+        'gas_refill',
         'repair',
         'installation',
+        'other',
+        'routine_service',
         'uninstallation',
-        'gas_refill',
         'inspection',
       ],
       required: [true, 'Service type is required'],
@@ -105,7 +111,9 @@ ServiceRecordSchema.pre('validate', function (next) {
 
 ServiceRecordSchema.index({ customer: 1, serviceDate: -1 });
 ServiceRecordSchema.index({ customerACUnit: 1, serviceDate: -1 });
+ServiceRecordSchema.index({ serviceType: 1, serviceDate: -1 });
 ServiceRecordSchema.index({ nextServiceDate: 1 });
+ServiceRecordSchema.index({ status: 1 });
 
 export const ServiceRecord = model<IServiceRecord>(
   'ServiceRecord',
