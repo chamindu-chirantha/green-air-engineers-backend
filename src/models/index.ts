@@ -32,6 +32,7 @@ export {
   Invoice,
   type IInvoice,
   type IInvoiceItem,
+  type IPaymentTerms,
   type InvoiceStatus,
 } from './Invoice.js';
 export {

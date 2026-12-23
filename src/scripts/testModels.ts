@@ -158,6 +158,7 @@ async function runSchemaValidationTests(): Promise<void> {
 
   const invoice = new Invoice({
     invoiceNumber: 'GAE-INV-0001',
+    jobNumber: 'GAE-JOB-0001',
     customer: customerId,
     serviceRecord: serviceId,
     customerSnapshot,

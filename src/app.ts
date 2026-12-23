@@ -10,6 +10,7 @@ import {
 import { acUnitRouter } from './routes/acUnitRoutes.js';
 import { authRouter } from './routes/authRoutes.js';
 import { customerRouter } from './routes/customerRoutes.js';
+import { invoiceRouter } from './routes/invoiceRoutes.js';
 import { quotationRouter } from './routes/quotationRoutes.js';
 import { serviceRouter } from './routes/serviceRoutes.js';
 
@@ -40,6 +41,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/customers', customerRouter);
 app.use('/api/ac-units', acUnitRouter);
+app.use('/api/invoices', invoiceRouter);
 app.use('/api/quotations', quotationRouter);
 app.use('/api/services', serviceRouter);
 
