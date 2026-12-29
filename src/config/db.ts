@@ -15,14 +15,29 @@ const READY_STATE_LABELS: Record<number, DatabaseStateLabel> = {
   3: 'disconnecting',
 };
 
-export async function connectDatabase(): Promise<void> {
-  const uri = requireMongoUri();
+let pendingConnect: Promise<void> | null = null;
 
+export async function connectDatabase(): Promise<void> {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+  if (pendingConnect) {
+    return pendingConnect;
+  }
+
+  const uri = requireMongoUri();
   mongoose.set('strictQuery', true);
 
-  await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5000,
-  });
+  pendingConnect = mongoose
+    .connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+    })
+    .then(() => undefined)
+    .finally(() => {
+      pendingConnect = null;
+    });
+
+  return pendingConnect;
 }
 
 export async function disconnectDatabase(): Promise<void> {

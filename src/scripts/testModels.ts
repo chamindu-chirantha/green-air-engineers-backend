@@ -124,10 +124,12 @@ async function runSchemaValidationTests(): Promise<void> {
     _id: reminderId,
     serviceRecord: serviceId,
     customer: customerId,
+    customerACUnit: unitId,
+    nextServiceDate,
     dueDate: new Date('2027-04-15T00:00:00.000Z'),
     channel: 'in_app',
     status: 'pending',
-    idempotencyKey: `rem:${serviceId.toString()}:2027-04-15`,
+    idempotencyKey: `rem:${serviceId.toString()}:2027-04-15:in_app`,
     attempts: 0,
   });
   await reminder.validate();

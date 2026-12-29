@@ -9,6 +9,7 @@ if (!process.env.JWT_SECRET) {
 import { app } from '../app.js';
 import { Customer } from '../models/Customer.js';
 import { CustomerACUnit } from '../models/CustomerACUnit.js';
+import { Reminder } from '../models/Reminder.js';
 import { ServiceRecord } from '../models/ServiceRecord.js';
 import { signOwnerToken } from '../utils/auth.js';
 import {
@@ -218,6 +219,13 @@ async function runServiceTests(): Promise<void> {
     const [removed] = store.splice(idx, 1);
     return removed;
   }) as unknown as typeof ServiceRecord.findByIdAndDelete;
+
+  Reminder.updateMany = (async () => ({ modifiedCount: 0 })) as unknown as typeof Reminder.updateMany;
+  Reminder.findOne = (async () => null) as unknown as typeof Reminder.findOne;
+  Reminder.create = (async (doc: Record<string, unknown>) => ({
+    _id: new mongoose.Types.ObjectId(),
+    ...doc,
+  })) as unknown as typeof Reminder.create;
 
   const token = signOwnerToken({
     ownerId: new mongoose.Types.ObjectId().toString(),

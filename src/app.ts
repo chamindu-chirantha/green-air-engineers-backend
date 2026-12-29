@@ -12,6 +12,7 @@ import { authRouter } from './routes/authRoutes.js';
 import { customerRouter } from './routes/customerRoutes.js';
 import { invoiceRouter } from './routes/invoiceRoutes.js';
 import { quotationRouter } from './routes/quotationRoutes.js';
+import { reminderRouter } from './routes/reminderRoutes.js';
 import { reportRouter } from './routes/reportRoutes.js';
 import { serviceRouter } from './routes/serviceRoutes.js';
 
@@ -44,6 +45,7 @@ app.use('/api/customers', customerRouter);
 app.use('/api/ac-units', acUnitRouter);
 app.use('/api/invoices', invoiceRouter);
 app.use('/api/quotations', quotationRouter);
+app.use('/api/reminders', reminderRouter);
 app.use('/api/reports', reportRouter);
 app.use('/api/services', serviceRouter);
 

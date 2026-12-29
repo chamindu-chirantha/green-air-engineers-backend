@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { connectDatabase } from './config/db.js';
 import { env } from './config/env.js';
+import { startReminderWorker } from './services/reminderService.js';
 
 async function startServer(): Promise<void> {
   if (env.mongoUri) {
@@ -17,6 +18,8 @@ async function startServer(): Promise<void> {
       'MONGODB_URI is not set in backend/.env. Server starting without database connection.',
     );
   }
+
+  startReminderWorker();
 
   app.listen(env.port, () => {
     console.log(`AC Care backend running on http://localhost:${env.port}`);

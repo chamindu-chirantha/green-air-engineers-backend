@@ -3,11 +3,13 @@ import mongoose from 'mongoose';
 import { requireOwnerAuth } from '../middleware/requireOwnerAuth.js';
 import { Customer } from '../models/Customer.js';
 import { CustomerACUnit } from '../models/CustomerACUnit.js';
+import { Reminder } from '../models/Reminder.js';
 import {
   ServiceRecord,
   type ServiceStatus,
   type ServiceType,
 } from '../models/ServiceRecord.js';
+import { scheduleRemindersForService } from '../services/reminderService.js';
 import {
   addCalendarMonthsUtc,
   formatUtcDateIso,
@@ -408,6 +410,8 @@ serviceRouter.post('/', async (req, res) => {
       status: parsed.data.status,
     });
 
+    await scheduleRemindersForService(created, customer);
+
     const populated = await ServiceRecord.findById(created._id)
       .populate('customer', 'fullName phone phoneDisplay')
       .populate('customerACUnit', 'brand modelName acType serialNumber')
@@ -482,6 +486,8 @@ async function handleUpdateService(
 
   await existing.save();
 
+  await scheduleRemindersForService(existing, customer);
+
   const populated = await ServiceRecord.findById(existing._id)
     .populate('customer', 'fullName phone phoneDisplay')
     .populate('customerACUnit', 'brand modelName acType serialNumber')
@@ -530,6 +536,13 @@ serviceRouter.delete('/:id', async (req, res) => {
       res.status(404).json({ error: 'Service record not found.' });
       return;
     }
+    await Reminder.updateMany(
+      {
+        serviceRecord: deleted._id,
+        status: { $in: ['pending', 'failed'] },
+      },
+      { status: 'cancelled' },
+    );
     res.json({ message: 'Service record deleted successfully.' });
   } catch {
     res.status(500).json({ error: 'Unable to delete service record.' });

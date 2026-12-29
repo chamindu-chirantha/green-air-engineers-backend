@@ -64,6 +64,9 @@ reportRouter.get('/summary', async (req, res) => {
       quotationAgg,
       paidInvoices,
       upcomingPaymentInvoices,
+      monthlyInvoicesAgg,
+      monthlyServicesAgg,
+      serviceTypesAgg,
     ] = await Promise.all([
       ServiceRecord.countDocuments(serviceFilter),
       Invoice.aggregate<{ count: number; totalAmount: number }>([
@@ -94,6 +97,38 @@ reportRouter.get('/summary', async (req, res) => {
         .sort({ invoiceDate: -1, createdAt: -1 })
         .limit(100)
         .lean(),
+      Invoice.aggregate<{ _id: string; totalAmount: number }>([
+        { $match: invoiceBaseFilter },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$invoiceDate' } },
+            totalAmount: { $sum: '$total' },
+          },
+        },
+        { $sort: { _id: 1 } },
+        { $limit: 12 },
+      ]),
+      ServiceRecord.aggregate<{ _id: string; count: number }>([
+        { $match: dateRange ? { serviceDate: dateRange } : {} },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$serviceDate' } },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+        { $limit: 12 },
+      ]),
+      ServiceRecord.aggregate<{ _id: string; count: number }>([
+        { $match: dateRange ? { serviceDate: dateRange } : {} },
+        {
+          $group: {
+            _id: '$serviceType',
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { count: -1 } },
+      ]),
     ]);
 
     const totalInvoicesCount = invoiceAgg[0]?.count ?? 0;
@@ -111,6 +146,39 @@ reportRouter.get('/summary', async (req, res) => {
       0,
     );
 
+    const monthKeys = Array.from(
+      new Set([
+        ...monthlyInvoicesAgg.map((m) => m._id),
+        ...monthlyServicesAgg.map((m) => m._id),
+      ]),
+    )
+      .filter(Boolean)
+      .sort()
+      .slice(-6);
+
+    const invByMonth = new Map(
+      monthlyInvoicesAgg.map((m) => [m._id, m.totalAmount]),
+    );
+    const srvByMonth = new Map(
+      monthlyServicesAgg.map((m) => [m._id, m.count]),
+    );
+
+    const monthlyTrend = monthKeys.map((ym) => {
+      const [y, m] = ym.split('-').map(Number);
+      const labelDate = new Date(Date.UTC(y, (m || 1) - 1, 1));
+      const label = labelDate.toLocaleString('en-US', {
+        month: 'short',
+        year: '2-digit',
+        timeZone: 'UTC',
+      });
+      return {
+        month: ym,
+        label,
+        invoicedMinor: invByMonth.get(ym) ?? 0,
+        servicesCount: srvByMonth.get(ym) ?? 0,
+      };
+    });
+
     res.json({
       summary: {
         completedServicesCount,
@@ -125,6 +193,13 @@ reportRouter.get('/summary', async (req, res) => {
       },
       paidInvoices,
       upcomingPaymentInvoices,
+      charts: {
+        monthlyTrend,
+        serviceTypes: serviceTypesAgg.map((entry) => ({
+          type: entry._id || 'other',
+          count: entry.count,
+        })),
+      },
     });
   } catch {
     res.status(500).json({ error: 'Unable to load reports summary.' });
