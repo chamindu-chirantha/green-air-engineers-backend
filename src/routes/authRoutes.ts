@@ -148,3 +148,48 @@ authRouter.post('/logout', (_req, res) => {
 authRouter.get('/me', requireOwnerAuth, (req: AuthenticatedRequest, res) => {
   res.json({ owner: req.owner });
 });
+
+authRouter.patch(
+  '/profile',
+  requireOwnerAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+
+    if (name.length < 2 || name.length > 100) {
+      res.status(400).json({
+        error: 'Profile name must be between 2 and 100 characters.',
+      });
+      return;
+    }
+
+    try {
+      const owner = await Owner.findByIdAndUpdate(
+        req.owner?.id,
+        { name },
+        { new: true, runValidators: true },
+      ).select('name email');
+
+      if (!owner) {
+        res.status(404).json({ error: 'Owner profile not found.' });
+        return;
+      }
+
+      const updatedOwner = {
+        id: owner._id.toString(),
+        name: owner.name,
+        email: owner.email,
+      };
+      setAuthCookie(
+        res,
+        signOwnerToken({
+          ownerId: updatedOwner.id,
+          name: updatedOwner.name,
+          email: updatedOwner.email,
+        }),
+      );
+      res.json({ owner: updatedOwner });
+    } catch {
+      res.status(500).json({ error: 'Unable to update the profile name.' });
+    }
+  },
+);

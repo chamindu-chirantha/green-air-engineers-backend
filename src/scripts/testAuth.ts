@@ -49,6 +49,14 @@ async function runAuthTests(): Promise<void> {
       owners.find((o) => o.email === query.email?.toLowerCase().trim()) ?? null,
   })) as unknown as typeof Owner.findOne;
 
+  Owner.findByIdAndUpdate = ((id: string, update: { name: string }) => ({
+    select: async () => {
+      const owner = owners.find((item) => item._id.toString() === id);
+      if (owner) owner.name = update.name;
+      return owner ?? null;
+    },
+  })) as unknown as typeof Owner.findByIdAndUpdate;
+
   const server = app.listen(0);
   const port = (server.address() as AddressInfo).port;
   const baseUrl = `http://localhost:${port}`;
@@ -159,10 +167,45 @@ async function runAuthTests(): Promise<void> {
     assert.equal(pingBody.ok, true);
     assert.equal(pingBody.owner.email, 'owner@greenairengineers.com');
 
-    // 10. Logout -> 200
+    // 10. Authenticated profile-name update persists and refreshes the session
+    const updateProfileRes = await fetch(`${baseUrl}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: sessionCookie,
+      },
+      body: JSON.stringify({ name: 'Updated Owner Name' }),
+    });
+    assert.equal(updateProfileRes.status, 200);
+    const updateProfileBody = (await updateProfileRes.json()) as {
+      owner: { name: string; email: string };
+    };
+    assert.equal(updateProfileBody.owner.name, 'Updated Owner Name');
+    assert.equal(updateProfileBody.owner.email, 'owner@greenairengineers.com');
+    const updatedCookie = updateProfileRes.headers.get('set-cookie');
+    assert.ok(updatedCookie && updatedCookie.includes('ac_care_token='));
+    const refreshedMeRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: updatedCookie.split(';')[0] },
+    });
+    const refreshedMeBody = (await refreshedMeRes.json()) as {
+      owner: { name: string };
+    };
+    assert.equal(refreshedMeBody.owner.name, 'Updated Owner Name');
+
+    const invalidProfileRes = await fetch(`${baseUrl}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: updatedCookie.split(';')[0],
+      },
+      body: JSON.stringify({ name: 'x' }),
+    });
+    assert.equal(invalidProfileRes.status, 400);
+
+    // 11. Logout -> 200
     const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
       method: 'POST',
-      headers: { Cookie: sessionCookie },
+      headers: { Cookie: updatedCookie.split(';')[0] },
     });
     assert.equal(logoutRes.status, 200);
 
