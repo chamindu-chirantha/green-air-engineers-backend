@@ -7,7 +7,10 @@ export default async function handler(
   req: Request,
   res: Response,
 ): Promise<void> {
-  if (env.mongoUri && req.path !== '/api/health') {
+  const reqUrl = req.url || '/';
+  const isHealthCheck = reqUrl === '/api/health' || reqUrl.startsWith('/api/health?');
+
+  if (env.mongoUri && !isHealthCheck) {
     try {
       await connectDatabase();
     } catch (error) {
@@ -20,7 +23,7 @@ export default async function handler(
       });
       return;
     }
-  } else if (env.mongoUri && req.path === '/api/health') {
+  } else if (env.mongoUri && isHealthCheck) {
     try {
       await connectDatabase();
     } catch (error) {

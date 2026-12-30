@@ -18,10 +18,20 @@ import { serviceRouter } from './routes/serviceRoutes.js';
 
 export const app = express();
 
-const allowedOrigins = env.clientUrl
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://green-air-engineers.greenair-lk.workers.dev',
+];
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...env.clientUrl
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  ]),
+);
 
 app.set('trust proxy', 1);
 
@@ -37,7 +47,7 @@ app.use(
         callback(null, true);
         return;
       }
-      callback(new Error('Not allowed by CORS'));
+      callback(null, false);
     },
     credentials: true,
   }),

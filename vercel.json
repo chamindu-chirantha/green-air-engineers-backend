@@ -8,7 +8,11 @@
   },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/index).*)",
       "destination": "/api/index"
     }
   ],
