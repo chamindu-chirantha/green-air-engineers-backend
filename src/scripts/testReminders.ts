@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import mongoose from 'mongoose';
 
 process.env.NODE_ENV = 'test';
+process.env.NOTIFICATION_PROVIDER = 'mock';
 if (!process.env.JWT_SECRET) {
   process.env.JWT_SECRET = 'reminders-test-secret-key-32-chars-min';
 }

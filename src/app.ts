@@ -18,14 +18,40 @@ import { serviceRouter } from './routes/serviceRoutes.js';
 
 export const app = express();
 
+const allowedOrigins = env.clientUrl
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.set('trust proxy', 1);
+
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalized)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   }),
 );
 app.use(express.json());
 app.use(cookieParser());
+
+app.get('/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'ac-care-backend',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', async (_req, res) => {
   const dbHealth = await getDatabaseHealth();

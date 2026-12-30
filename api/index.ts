@@ -7,8 +7,32 @@ export default async function handler(
   req: Request,
   res: Response,
 ): Promise<void> {
-  if (env.mongoUri) {
-    await connectDatabase();
+  if (env.mongoUri && req.path !== '/api/health') {
+    try {
+      await connectDatabase();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Database connection failed';
+      console.error('Serverless MongoDB connection error:', message);
+      res.status(503).json({
+        error:
+          'Database connection unavailable. Check MONGODB_URI and Atlas Network Access (0.0.0.0/0).',
+      });
+      return;
+    }
+  } else if (env.mongoUri && req.path === '/api/health') {
+    try {
+      await connectDatabase();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Database connection failed';
+      console.error('Health check MongoDB connection error:', message);
+    }
   }
-  app(req, res);
+
+  await new Promise<void>((resolve) => {
+    res.on('finish', resolve);
+    res.on('close', resolve);
+    app(req, res);
+  });
 }

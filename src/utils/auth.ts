@@ -74,20 +74,22 @@ export function verifyOwnerToken(token: string): OwnerTokenPayload {
 }
 
 export function setAuthCookie(res: Response, token: string): void {
+  const isProd = env.nodeEnv === 'production' || Boolean(process.env.VERCEL);
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
 }
 
 export function clearAuthCookie(res: Response): void {
+  const isProd = env.nodeEnv === 'production' || Boolean(process.env.VERCEL);
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/',
   });
 }
