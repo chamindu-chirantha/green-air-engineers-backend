@@ -105,7 +105,11 @@ export function generateQuotationPdfBuffer(
     // 1. Header: Logo (top-left) + Company Details (top-right/center)
     const logoPath = resolveLogoPath();
     if (logoPath) {
-      doc.image(logoPath, leftMargin, 24, { fit: [108, 78] });
+      try {
+        doc.image(logoPath, leftMargin, 24, { fit: [108, 78] });
+      } catch {
+        // Continue PDF generation even if logo file cannot be read
+      }
     }
 
     const headerTextX = leftMargin + 116;

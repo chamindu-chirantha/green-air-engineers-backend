@@ -94,7 +94,11 @@ export function generateInvoicePdfBuffer(
     // 1. Header: Logo (top-left) + Company Details
     const logoPath = resolveLogoPath();
     if (logoPath) {
-      doc.image(logoPath, leftMargin, 24, { fit: [108, 76] });
+      try {
+        doc.image(logoPath, leftMargin, 24, { fit: [108, 76] });
+      } catch {
+        // Continue PDF generation even if logo file cannot be read
+      }
     }
 
     const headerTextX = leftMargin + 114;
